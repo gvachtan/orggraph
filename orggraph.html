@@ -43,6 +43,7 @@ button{cursor:pointer;background:var(--panel);border:1px solid var(--line2);bord
 button:hover{background:var(--hover)}
 button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 button.primary:hover{filter:brightness(1.08)}
+button:disabled{opacity:.45;cursor:not-allowed;filter:none}
 button.ghost{border-color:transparent;background:transparent}
 button.ghost:hover{background:var(--hover)}
 button.danger{color:var(--crit)}
@@ -303,6 +304,8 @@ html[lang=el] .oc-card.new::after{content:'ΝΕΟ'}
   <button class="ghost" id="btn-help" title="How to use">?</button>
   <button id="btn-menu">Data ▾</button>
   <div class="menu" id="menu">
+    <button data-act="import-xlsx"><b>Import your organisation (Excel)…</b></button>
+    <hr>
     <button data-act="export-json">Export full graph (JSON)</button>
     <button data-act="import-json">Import graph (JSON)…</button>
     <button data-act="export-xls">Export Excel workbook (all sheets)</button>
@@ -808,7 +811,7 @@ const I18N={en:{
    <li><b>Show changes vs</b> highlights what was added (green) or removed (red dashed).</li>
    <li>Changes you make are recorded at the selected date. “End” keeps history; “Delete” removes it permanently.</li></ul>
   <h3>Tables</h3><ul class="ink2" style="margin:0;padding-left:18px"><li>Edit it like a spreadsheet, add rows and columns, export to CSV / Excel, import CSV or TSV (Excel “Save as CSV” works, also with ; separators).</li></ul>
-  <h3>Data &amp; language</h3><ul class="ink2" style="margin:0;padding-left:18px"><li>Your edits are saved in this browser automatically. Use <b>Data → Export JSON</b> to share them, and <b>Reset</b> to restore the demo.</li>
+  <h3>Data &amp; language</h3><ul class="ink2" style="margin:0;padding-left:18px"><li><b>Data → Import your organisation (Excel)</b> loads your real people, relations and tasks from a ready-made template — the file never leaves your browser.</li><li>Your edits are saved in this browser automatically. Use <b>Data → Export JSON</b> to share them, and <b>Reset</b> to restore the demo.</li>
    <li>The <b>EL / EN</b> button switches the interface language. If you haven’t edited the demo yet, the demo data switches language too.</li>
    <li>All names, budgets and organisations are <b>synthetic</b>.</li></ul>`,
  'rag.intro':'Each person, department, project, task and external partner is an <b>entity</b> with typed properties. Every <b>relationship</b> has a type from a fixed ontology, a natural-language description and validity dates (<i>bi-temporal-ready</i>). Task hand-offs and property changes are stored as <b>events</b>. Below, a local retriever (BM25 over entity descriptions + graph expansion + community summaries) shows the context a GraphRAG pipeline would give an LLM. No data leaves this page; copy the prompt into any LLM, or plug in your own model through <code>window.OrgKG.llm</code>.',
@@ -969,7 +972,26 @@ el:{
  'Excel workbook downloaded (Excel may ask to confirm the format — choose Yes)':'Το βιβλίο Excel κατέβηκε (αν το Excel ζητήσει επιβεβαίωση μορφής, επιλέξτε Ναι)','Language: English':'Γλώσσα: Ελληνικά',
  'Interface switched to Greek. Your own data was kept as it is.':'Η διεπαφή άλλαξε στα ελληνικά. Τα δικά σας δεδομένα παρέμειναν ως έχουν.',
  // ---- tour chrome ----
- 'Note':'Σημείωση','Back':'Πίσω','Next':'Επόμενο','Finish':'Τέλος','Skip tour':'Τέλος ξενάγησης','Step {a} of {b}':'Βήμα {a} από {b}',
+ 'Note':'Σημείωση','Back':'Πίσω',
+ 'Completed':'Ολοκληρώθηκε','Excel workbook downloaded':'Το βιβλίο Excel κατέβηκε','Import your organisation (Excel)…':'Εισαγωγή οργανισμού (Excel)…',
+ 'This is not an .xlsx file. In Excel use File → Save As → Excel Workbook (.xlsx).':'Δεν είναι αρχείο .xlsx. Στο Excel επιλέξτε Αρχείο → Αποθήκευση ως → Βιβλίο εργασίας Excel (.xlsx).',
+ '{w}: date “{v}” not understood — ignored':'{w}: η ημερομηνία «{v}» δεν αναγνωρίστηκε — αγνοήθηκε','{s} row {n}':'{s}, γραμμή {n}',
+ 'No template sheets found. Use the OrgGraph template (sheet names such as “People”/“Άτομα”).':'Δεν βρέθηκαν φύλλα του προτύπου. Χρησιμοποιήστε το πρότυπο του OrgGraph (φύλλα όπως «People»/«Άτομα»).',
+ '{w}: department name missing — row skipped':'{w}: λείπει το όνομα τμήματος — η γραμμή παραλείφθηκε','{x} already exists — kept, details updated':'Το «{x}» υπάρχει ήδη — διατηρήθηκε, ενημερώθηκαν τα στοιχεία',
+ '{w}: “{x}” appears twice — second row skipped':'{w}: το «{x}» εμφανίζεται δύο φορές — η δεύτερη γραμμή παραλείφθηκε','{w}: name missing — row skipped':'{w}: λείπει το όνομα — η γραμμή παραλείφθηκε',
+ '{w}: “{x}” already exists — row skipped':'{w}: το «{x}» υπάρχει ήδη — η γραμμή παραλείφθηκε','Department “{x}” created from the People sheet':'Δημιουργήθηκε το τμήμα «{x}» από το φύλλο Άτομα',
+ '{w}: {x} has no department':'{w}: δεν έχει δηλωθεί τμήμα για: {x}','{w}: manager “{x}” not found in People — reporting line skipped':'{w}: ο/η προϊστάμενος/η «{x}» δεν βρέθηκε στα Άτομα — η σχέση αναφοράς παραλείφθηκε',
+ '{w}: head “{x}” not found in People':'{w}: ο/η επικεφαλής «{x}» δεν βρέθηκε στα Άτομα','Project “{x}” created from {w}':'Δημιουργήθηκε το έργο «{x}» ({w})',
+ '{w}: project name missing — row skipped':'{w}: λείπει το όνομα έργου — η γραμμή παραλείφθηκε','{w}: lead “{x}” not found in People':'{w}: ο/η υπεύθυνος/η «{x}» δεν βρέθηκε στα Άτομα',
+ '{w}: task title missing — row skipped':'{w}: λείπει ο τίτλος εργασίας — η γραμμή παραλείφθηκε','{w}: owner “{x}” not found — task skipped':'{w}: ο/η κάτοχος «{x}» δεν βρέθηκε — η εργασία παραλείφθηκε',
+ '{w}: status “{x}” unknown — set to {y}':'{w}: άγνωστη κατάσταση «{x}» — ορίστηκε σε «{y}»','{w}: relation “{x}” not recognised — row skipped':'{w}: η σχέση «{x}» δεν αναγνωρίστηκε — η γραμμή παραλείφθηκε',
+ '{w}: “{x}” not found — row skipped':'{w}: το «{x}» δεν βρέθηκε — η γραμμή παραλείφθηκε','External partner “{x}” created from the Relations sheet':'Δημιουργήθηκε ο εξωτερικός φορέας «{x}» από το φύλλο Σχέσεις',
+ 'Imported from Excel':'Εισαγωγή από Excel','Import your organisation from Excel':'Εισαγωγή του οργανισμού σας από Excel','Download the template:':'Κατεβάστε το πρότυπο:','Empty template':'Κενό πρότυπο',
+ 'Template with the current data (example)':'Πρότυπο με τα τρέχοντα δεδομένα (παράδειγμα)','Fill it in Excel — People, Relations and Tasks are enough to start — and save it as .xlsx.':'Συμπληρώστε το στο Excel — αρκούν τα Άτομα, οι Σχέσεις και οι Εργασίες για αρχή — και αποθηκεύστε το ως .xlsx.',
+ 'Choose the file:':'Επιλέξτε το αρχείο:','Choose .xlsx file…':'Επιλογή αρχείου .xlsx…','Start a new organisation from this file (replaces the current data)':'Νέος οργανισμός από αυτό το αρχείο (αντικαθιστά τα τρέχοντα δεδομένα)',
+ 'Add to the current graph':'Προσθήκη στον τρέχοντα γράφο','Organisation name':'Όνομα οργανισμού','e.g. My company S.A.':'π.χ. Η εταιρεία μου Α.Ε.','Date for rows without dates':'Ημερομηνία για γραμμές χωρίς ημερομηνία',
+ 'Download a backup (JSON) of the current data first':'Λήψη αντιγράφου ασφαλείας (JSON) των τρεχόντων δεδομένων πρώτα','The file is read inside your browser — nothing is uploaded.':'Το αρχείο διαβάζεται μέσα στον browser σας — τίποτα δεν ανεβαίνει.',
+ 'Import':'Εισαγωγή','Preview':'Προεπισκόπηση','Sheet':'Φύλλο','Rows read':'Γραμμές','Skipped':'Παραλείφθηκαν','Will create:':'Θα δημιουργηθούν:','Imported: {a} people, {b} relations, {c} tasks':'Εισαγωγή: {a} άτομα, {b} σχέσεις, {c} εργασίες','Next':'Επόμενο','Finish':'Τέλος','Skip tour':'Τέλος ξενάγησης','Step {a} of {b}':'Βήμα {a} από {b}',
  'help.html':`<h2>OrgGraph — οδηγίες χρήσης</h2>
   <p class="ink2">Ένας <b>γράφος γνώσης</b> του οργανισμού: κάθε εργαζόμενος/η είναι κόμβος με ρόλο, τμήμα, προϋπολογισμό και όποιες άλλες ιδιότητες χρειάζεστε· οι σχέσεις περιγράφουν <i>τι κάνει ο ένας για τον άλλον</i>. Όλα έχουν ημερομηνίες, οπότε μπορείτε να ταξιδέψετε στον χρόνο.</p>
   <h3>Γράφος</h3><ul class="ink2" style="margin:0;padding-left:18px">
@@ -985,7 +1007,7 @@ el:{
    <li>Το <b>Αλλαγές σε σχέση με</b> επισημαίνει ό,τι προστέθηκε (πράσινο) ή αφαιρέθηκε (κόκκινο).</li>
    <li>Οι αλλαγές σας καταγράφονται στην επιλεγμένη ημερομηνία. Η «Λήξη» κρατά το ιστορικό· η «Διαγραφή» το σβήνει οριστικά.</li></ul>
   <h3>Πίνακες</h3><ul class="ink2" style="margin:0;padding-left:18px"><li>Επεξεργασία όπως στο Excel, νέες γραμμές και στήλες, εξαγωγή σε CSV / Excel, εισαγωγή CSV ή TSV (και με διαχωριστικό ;).</li></ul>
-  <h3>Δεδομένα &amp; γλώσσα</h3><ul class="ink2" style="margin:0;padding-left:18px"><li>Οι αλλαγές σας αποθηκεύονται αυτόματα σε αυτόν τον browser. Με <b>Δεδομένα → Εξαγωγή JSON</b> τις μοιράζεστε· με <b>Επαναφορά</b> επιστρέφει η επίδειξη.</li>
+  <h3>Δεδομένα &amp; γλώσσα</h3><ul class="ink2" style="margin:0;padding-left:18px"><li>Με <b>Δεδομένα → Εισαγωγή οργανισμού (Excel)</b> φορτώνετε τα πραγματικά σας άτομα, σχέσεις και εργασίες από έτοιμο πρότυπο — το αρχείο δεν φεύγει από τον browser.</li><li>Οι αλλαγές σας αποθηκεύονται αυτόματα σε αυτόν τον browser. Με <b>Δεδομένα → Εξαγωγή JSON</b> τις μοιράζεστε· με <b>Επαναφορά</b> επιστρέφει η επίδειξη.</li>
    <li>Το κουμπί <b>EL / EN</b> αλλάζει τη γλώσσα. Αν δεν έχετε αλλάξει την επίδειξη, αλλάζουν γλώσσα και τα δεδομένα της.</li>
    <li>Όλα τα ονόματα, οι προϋπολογισμοί και οι οργανισμοί είναι <b>συνθετικά</b>.</li></ul>`
 }};
@@ -1107,7 +1129,7 @@ const demoSeed=()=>{ const kg=localizeKG(buildSeed(),LANG); kg.meta.demo=true; r
 const isPristineDemo=()=>S.kg&&S.kg.meta&&S.kg.meta.demo&&!S.kg.events.some(e=>e.actor==='user');
 
 /* ---- static chrome (header, toolbars): translate text nodes + attributes, remembering the English originals ---- */
-const STATIC_ROOTS=['header','#timebar','#v-graph .toolbar','#v-org .toolbar','#v-tables .toolbar','#v-tasks .toolbar','#focusbar'];
+const STATIC_ROOTS=['header','#timebar','#v-graph .toolbar','#v-org .toolbar','#v-tables .toolbar','#v-tasks .toolbar','#focusbar','#menu'];
 function applyStatic(){
   document.documentElement.lang=LANG;
   STATIC_ROOTS.forEach(sel=>$$(sel).forEach(root=>{
@@ -1529,7 +1551,8 @@ function placeNode(n){
 }
 const SPRING={WORKS_IN:70,HEADS:60,REPORTS_TO:80,PART_OF:45,ASSIGNED_TO:34,LEADS:90,CONTRIBUTES_TO:110,FUNDS:140};
 function tick(){
-  const V=G.vis; if(!V) return; const A=V.all, P=A.map(n=>G.pos.get(n.id)), R=A.map(n=>V.r.get(n.id)), a=G.alpha;
+  const V=G.vis; if(!V) return; V.all.forEach(n=>{ if(!G.pos.has(n.id)) placeNode(n); });
+  const A=V.all, P=A.map(n=>G.pos.get(n.id)), R=A.map(n=>V.r.get(n.id)), a=G.alpha;
   const rep=G.layout==='tree'?600:G.layout==='cluster'?420:900;
   for(let i=0;i<A.length;i++){ const pi=P[i];
     for(let j=i+1;j<A.length;j++){ const pj=P[j]; let dx=pj.x-pi.x, dy=pj.y-pi.y; let d2=dx*dx+dy*dy;
@@ -1637,7 +1660,7 @@ function draw(){
   V.ghostN.forEach(n=>drawNode(n,true)); V.nodes.forEach(n=>drawNode(n,false));
   // labels
   ctx.textAlign='center'; ctx.textBaseline='top';
-  for(const n of V.all){ const p=G.pos.get(n.id); const r=V.r.get(n.id); const inHL=hs&&hs.has(n.id); const ghost=!V.byId.has(n.id)||V.ghostN.includes(n);
+  for(const n of V.all){ const p=G.pos.get(n.id); if(!p) continue; const r=V.r.get(n.id); const inHL=hs&&hs.has(n.id); const ghost=!V.byId.has(n.id)||V.ghostN.includes(n);
     const show=n.type==='Department'||n.id===S.sel||(G.hover&&G.hover.id===n.id)||(inHL&&HL.kind!=='sel')||(inHL&&HL.kind==='sel')||
       (!hs&&((n.type==='Person'&&k>0.55)||(n.type==='Project'&&k>0.55)||(n.type==='External'&&k>0.55)||(n.type==='Task'&&k>1.4)));
     if(!show) continue; if(hs&&!inHL&&n.type!=='Department') continue;
@@ -1819,7 +1842,7 @@ function openModal(html,wide){ $('#mbox').className='box'+(wide?' wide':''); $('
 function closeModal(){ $('#modal').classList.remove('on'); }
 $('#modal').addEventListener('mousedown',ev=>{ if(ev.target.id==='modal') closeModal(); });
 document.addEventListener('keydown',ev=>{ if(ev.key==='Escape'){ if($('#modal').classList.contains('on')) closeModal(); else if(S.focus||S.ragHL||S.flowPath){ clearHL(); } else if(S.sel) select(null); } });
-function download(name,text,type){ const b=new Blob([text],{type:type||'text/plain;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
+function download(name,text,type){ const b=text instanceof Blob?text:new Blob([text],{type:type||'text/plain;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }
 const optRef=n=>`${n.label} [${n.id}]`;
 function parseRef(v){ if(!v) return null; const m=String(v).match(/\[([^\]]+)\]\s*$/); if(m&&node(m[1])) return m[1]; if(node(v)) return v; const n=S.kg.nodes.find(x=>x.label.toLowerCase()===String(v).trim().toLowerCase()); return n?n.id:null; }
 function nodeOptions(filter,selected,{blank=true,T=S.asOf,includeInactive=false}={}){
@@ -2342,17 +2365,13 @@ function exportAs(kind){
   }
 }
 function exportXLS(){
-  const T=S.asOf, x=v=>String(v??'').replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
-  const cell=(v,hd)=>`<Cell${hd?' ss:StyleID="h"':''}><Data ss:Type="${typeof v==='number'?'Number':'String'}">${x(v)}</Data></Cell>`;
-  const sheets=[];
-  [...new Set(S.kg.nodes.map(n=>n.type))].forEach(t=>{ const cols=nodeCols(t); sheets.push({name:(tableTabs().find(x=>x.id===t)||{label:t}).label,rows:[cols.map(c=>c.h),...S.kg.nodes.filter(n=>n.type===t).map(n=>cols.map(c=>{const v=exportValue(c,n); return c.num&&v!==''?+v:v;}))]}); });
+  const T=S.asOf, sheets=[];
+  [...new Set(S.kg.nodes.map(n=>n.type))].forEach(t=>{ const cols=nodeCols(t); sheets.push({name:(tableTabs().find(x=>x.id===t)||{label:t}).label,rows:[cols.map(c=>c.h),...S.kg.nodes.filter(n=>n.type===t).map(n=>cols.map(c=>{const v=exportValue(c,n); return c.num&&v!==''?+v:(c.kind==='status'?_t(v):v);}))]}); });
   const rc=relCols(); sheets.push({name:_t('Relations'),rows:[rc.map(c=>c.h),...S.kg.edges.map(e=>rc.map(c=>{const v=c.get(e); return c.num&&v!==''?+v:v;}))]});
   sheets.push({name:_t('Hand-offs'),rows:[['ID',_ty('Task'),'#',_t('Date'),_t('Owner'),_t('Status'),_t('Note')],...S.kg.nodes.filter(n=>n.type==='Task').flatMap(t=>(t.history||[]).map((h,i)=>[t.id,t.label,i+1,h.date,label(h.owner),_t(h.status),h.note||'']))]});
   sheets.push({name:_t('Change log'),rows:[[_t('Date'),_t('Kind'),_t('Change'),'IDs'],...timeline().map(r=>[r.date,_t(r.kind),r.text,r.ids.join(' ')])]});
-  const xml=`<?xml version="1.0" encoding="UTF-8"?>\n<?mso-application progid="Excel.Sheet"?>\n<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"><Styles><Style ss:ID="h"><Font ss:Bold="1"/><Interior ss:Color="#E1E0D9" ss:Pattern="Solid"/></Style></Styles>`+
-    sheets.map(s=>`<Worksheet ss:Name="${x(s.name.slice(0,31))}"><Table>${s.rows.map((r,i)=>`<Row>${r.map(v=>cell(v,i===0)).join('')}</Row>`).join('')}</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><SplitHorizontal>1</SplitHorizontal><TopRowBottomPane>1</TopRowBottomPane></WorksheetOptions></Worksheet>`).join('')+`</Workbook>`;
-  download(`orggraph_${T}.xls`,xml,'application/vnd.ms-excel');
-  toast(_t('Excel workbook downloaded (Excel may ask to confirm the format — choose Yes)'));
+  download(`orggraph_${T}.xlsx`,buildXlsx(sheets.map((s,i)=>({name:s.name,rows:s.rows,freeze:true,selected:i===0,style:r=>r===0?1:0,widths:(s.rows[0]||[]).map(h=>Math.min(42,Math.max(10,String(h).length+6)))}))));
+  toast(_t('Excel workbook downloaded'));
 }
 
 /* =====================================================================
@@ -2516,6 +2535,272 @@ function whatIfHTML(n,T){
     <div class="row"><button class="sm primary" id="wi-show">${_t('Show impact on graph')}</button><button class="sm" id="wi-close">${_t('Close')}</button></div></div>`;
 }
 /* =====================================================================
+   11e. EXCEL ONBOARDING: .xlsx writer/reader (no libraries), template, importer, wizard
+   ===================================================================== */
+const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+const crc32=b=>{ let c=0xFFFFFFFF; for(let i=0;i<b.length;i++) c=CRC_T[(c^b[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; };
+/** Minimal ZIP (stored, UTF-8 names) — enough for a valid .xlsx package. */
+function zipStore(files){
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  const d=new Date(), dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate(), tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1);
+  for(const f of files){
+    const name=enc.encode(f.name), data=enc.encode(f.data), crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,tm,2],[12,dt,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,name.length,2],[28,0,2]].forEach(([o,v,s])=>s===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+    parts.push(new Uint8Array(h.buffer),name,data);
+    const c=new DataView(new ArrayBuffer(46));
+    [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,tm,2],[14,dt,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,name.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]].forEach(([o,v,s])=>s===4?c.setUint32(o,v,true):c.setUint16(o,v,true));
+    central.push(new Uint8Array(c.buffer),name); off+=30+name.length+data.length;
+  }
+  const csize=central.reduce((s,a)=>s+a.length,0), e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true); e.setUint32(12,csize,true); e.setUint32(16,off,true);
+  return new Blob([...parts,...central,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+const xesc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');
+const colName=i=>{ let s=''; i++; while(i){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; };
+const colIdx=ref=>{ const m=(ref.match(/^[A-Z]+/)||['A'])[0]; let n=0; for(const ch of m) n=n*26+ch.charCodeAt(0)-64; return n-1; };
+const sheetSafe=s=>String(s).replace(/[:\\\/?*\[\]]/g,' ').slice(0,31);
+const XML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', NS_MAIN='http://schemas.openxmlformats.org/spreadsheetml/2006/main', NS_REL='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+/** sheets: [{name, rows:[[…]], widths?, freeze?, hidden?, selected?, style?:(r,c)=>xfIndex, validations?:[{col,list}]}]  →  Blob (.xlsx)
+    styles: 0 normal · 1 header · 2 wrapped text · 3 title · 4 required header */
+function buildXlsx(sheets){
+  const sheetXml=s=>{
+    const rows=s.rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{ if(v==null||v==='') return ''; const ref=colName(ci)+(ri+1), st=s.style?s.style(ri,ci):0, sa=st?` s="${st}"`:'';
+      return typeof v==='number'&&isFinite(v)?`<c r="${ref}"${sa}><v>${v}</v></c>`:`<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`; }).join('')+'</row>').join('');
+    const view=`<sheetViews><sheetView workbookViewId="0"${s.selected?' tabSelected="1"':''}>${s.freeze?'<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>':''}</sheetView></sheetViews>`;
+    const cols=s.widths?`<cols>${s.widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols>`:'';
+    const dv=(s.validations||[]).length?`<dataValidations count="${s.validations.length}">${s.validations.map(v=>`<dataValidation type="list" allowBlank="1" showErrorMessage="1" errorStyle="information" sqref="${colName(v.col)}2:${colName(v.col)}1000"><formula1>${xesc(v.list)}</formula1></dataValidation>`).join('')}</dataValidations>`:'';
+    return `${XML}<worksheet xmlns="${NS_MAIN}">${view}<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${rows}</sheetData>${dv}</worksheet>`;
+  };
+  const files=[
+    {name:'[Content_Types].xml',data:`${XML}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`},
+    {name:'_rels/.rels',data:`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`},
+    {name:'xl/workbook.xml',data:`${XML}<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_REL}"><bookViews><workbookView activeTab="${Math.max(0,sheets.findIndex(s=>s.selected))}"/></bookViews><sheets>${sheets.map((s,i)=>`<sheet name="${xesc(sheetSafe(s.name))}" sheetId="${i+1}"${s.hidden?' state="hidden"':''} r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`},
+    {name:'xl/_rels/workbook.xml.rels',data:`${XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s,i)=>`<Relationship Id="rId${i+1}" Type="${NS_REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${NS_REL}/styles" Target="styles.xml"/></Relationships>`},
+    {name:'xl/styles.xml',data:`${XML}<styleSheet xmlns="${NS_MAIN}"><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF52514E"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE1E0D9"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFCDE2FB"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="1" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`}
+  ].concat(sheets.map((s,i)=>({name:`xl/worksheets/sheet${i+1}.xml`,data:sheetXml(s)})));
+  return zipStore(files);
+}
+/** Reads any .xlsx (stored or deflated, shared or inline strings) → {sheetName: [[cell,…],…]} */
+async function readXlsx(buf){
+  const u8=new Uint8Array(buf), dv=new DataView(buf), dec=new TextDecoder(); let e=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--) if(dv.getUint32(i,true)===0x06054b50){ e=i; break; }
+  if(e<0) throw new Error(_t('This is not an .xlsx file. In Excel use File → Save As → Excel Workbook (.xlsx).'));
+  const n=dv.getUint16(e+10,true); let p=dv.getUint32(e+16,true); const entries={};
+  for(let i=0;i<n;i++){ const nl=dv.getUint16(p+28,true), xl=dv.getUint16(p+30,true), cl=dv.getUint16(p+32,true);
+    entries[dec.decode(u8.subarray(p+46,p+46+nl))]={method:dv.getUint16(p+10,true),csize:dv.getUint32(p+20,true),lo:dv.getUint32(p+42,true)}; p+=46+nl+xl+cl; }
+  const get=async name=>{ const en=entries[name]; if(!en) return null; const s=en.lo+30+dv.getUint16(en.lo+26,true)+dv.getUint16(en.lo+28,true); const data=u8.subarray(s,s+en.csize);
+    if(en.method===0) return dec.decode(data); if(en.method!==8) throw new Error('Unsupported ZIP compression');
+    return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); };
+  const P=s=>new DOMParser().parseFromString(s,'application/xml'), all=(d,t)=>[...d.getElementsByTagNameNS('*',t)];
+  const wbx=await get('xl/workbook.xml'); if(!wbx) throw new Error(_t('This is not an .xlsx file. In Excel use File → Save As → Excel Workbook (.xlsx).'));
+  const wb=P(wbx), rels=P(await get('xl/_rels/workbook.xml.rels')||'<x/>'), relMap={};
+  all(rels,'Relationship').forEach(r=>relMap[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const ssx=await get('xl/sharedStrings.xml');
+  const ss=ssx?all(P(ssx),'si').map(si=>all(si,'t').filter(t=>!t.parentNode||t.parentNode.localName!=='rPh').map(t=>t.textContent).join('')):[];
+  const out={};
+  for(const sh of all(wb,'sheet')){
+    let tgt=relMap[sh.getAttributeNS(NS_REL,'id')||sh.getAttribute('r:id')]; if(!tgt) continue;
+    tgt='xl/'+tgt.replace(/^\//,'').replace(/^xl\//,''); const x=await get(tgt); if(!x) continue;
+    const rows=[];
+    all(P(x),'row').forEach(r=>{ const ri=(+r.getAttribute('r')||rows.length+1)-1, row=[];
+      all(r,'c').forEach((c,k)=>{ const ref=c.getAttribute('r'), ci=ref?colIdx(ref):k, t=c.getAttribute('t'), v=all(c,'v')[0]; let val;
+        if(t==='s') val=ss[+(v&&v.textContent)]; else if(t==='inlineStr') val=all(c,'t').map(z=>z.textContent).join(''); else if(t==='b') val=!!(v&&v.textContent==='1');
+        else if(t==='str'||t==='e') val=v?v.textContent:''; else val=v&&v.textContent!==''?+v.textContent:'';
+        row[ci]=val; });
+      rows[ri]=row; });
+    out[sh.getAttribute('name')]=Array.from(rows,r=>r||[]);
+  }
+  return out;
+}
+
+/* ---------- template definition (headers in both languages; importer accepts either) ---------- */
+const TPL={
+  people:{en:'People',el:'Άτομα',cols:[['name','Name *','Όνομα *',26],['role','Role','Ρόλος',32],['department','Department *','Τμήμα *',26],['reports_to','Reports to (name)','Αναφέρεται σε (όνομα)',24],['seniority','Seniority','Βαθμίδα',17],['budget','Budget managed (€)','Προϋπολογισμός (€)',17],['skills','Skills (separate with ;)','Δεξιότητες (χωρισμένες με ;)',34],['location','Location','Τοποθεσία',17],['start','Start date','Ημ. έναρξης',13],['end','End date (if they left)','Ημ. αποχώρησης',15],['id','ID (optional)','ID (προαιρετικό)',13]]},
+  relations:{en:'Relations',el:'Σχέσεις',cols:[['from','From (name) *','Από (όνομα) *',24],['type','Relation *','Σχέση *',36],['to','To (name) *','Προς (όνομα) *',24],['description','What they do for each other','Τι κάνουν ο ένας για τον άλλον',50],['amount','Amount (€)','Ποσό (€)',12],['start','Start date','Ημ. έναρξης',13],['end','End date','Ημ. λήξης',13]]},
+  tasks:{en:'Tasks',el:'Εργασίες',cols:[['title','Task *','Εργασία *',38],['owner','Currently with (name) *','Βρίσκεται σε (όνομα) *',24],['status','Status','Κατάσταση',15],['project','Project','Έργο',30],['priority','Priority','Προτεραιότητα',14],['due','Due date','Προθεσμία',13],['note','Note','Σημείωση',38],['start','Started on','Ξεκίνησε στις',13]]},
+  departments:{en:'Departments',el:'Τμήματα',cols:[['name','Department *','Τμήμα *',30],['division','Division','Τομέας',24],['head','Head (name)','Επικεφαλής (όνομα)',24],['budget','Annual budget (€)','Ετήσιος προϋπολογισμός (€)',20],['mission','Mission','Αποστολή',48]]},
+  projects:{en:'Projects',el:'Έργα',cols:[['name','Project *','Έργο *',34],['lead','Lead (name)','Υπεύθυνος/η (όνομα)',24],['status','Status','Κατάσταση',15],['budget','Budget (€)','Προϋπολογισμός (€)',15],['objective','Objective','Στόχος',48],['start','Start date','Ημ. έναρξης',13],['end','End date','Ημ. λήξης',13]]},
+  external:{en:'External partners',el:'Εξωτερικοί φορείς',cols:[['name','Name *','Όνομα *',30],['kind','Kind (customer, supplier…)','Είδος (πελάτης, προμηθευτής…)',28],['description','Description','Περιγραφή',50]]}
+};
+const TPL_ORDER=['people','relations','tasks','departments','projects','external'];
+const TPL_REL_TYPES=['COLLABORATES_WITH','PROVIDES_INPUT_TO','SUPPORTS','COORDINATES_WITH','APPROVES','MONITORS','TRAINS','AUDITS','CONTRIBUTES_TO','LIAISES_WITH','MANAGES_VENDOR','MANAGES_ACCOUNT','FUNDS'];
+const SENIORITY={en:['Executive','Director','Lead','Senior','Mid','Junior'],el:['Ανώτατο στέλεχος','Διευθυντικό στέλεχος','Επικεφαλής','Έμπειρο στέλεχος','Μεσαίο στέλεχος','Νέο στέλεχος']};
+const TPL_HELP={
+ en:['OrgGraph — organisation import template','',
+  'How to use: fill in the sheets, save the file as .xlsx, then in OrgGraph open Data → Import your organisation (Excel).',
+  'Columns marked * are required. Rows refer to each other by NAME — write each name exactly the same way everywhere (Reports to, Head, Lead, Currently with, From, To).','',
+  'People — one row per employee. A department is created automatically if it is not listed in “Departments”.',
+  'Relations — what people do for each other. Pick the relation from the list and describe it in your own words, e.g. “Sends the weekly sales figures for the board report”. “To” can also be a department, project or external partner.',
+  'Tasks — the work in progress: who has it now and its status. Projects mentioned here are created automatically.',
+  'Departments, Projects, External partners — optional; add details such as division, head, budgets and descriptions.','',
+  'Dates: YYYY-MM-DD, DD/MM/YYYY or any Excel date. Amounts: numbers only (e.g. 45000). Lists offer suggestions but you can type other values.',
+  'Privacy: the file is read only inside your browser — nothing is uploaded anywhere.'],
+ el:['OrgGraph — πρότυπο εισαγωγής οργανισμού','',
+  'Οδηγίες: συμπληρώστε τα φύλλα, αποθηκεύστε το αρχείο ως .xlsx και στο OrgGraph επιλέξτε Δεδομένα → Εισαγωγή οργανισμού (Excel).',
+  'Οι στήλες με * είναι υποχρεωτικές. Οι γραμμές συνδέονται μεταξύ τους με το ΟΝΟΜΑ — γράφετε κάθε όνομα ακριβώς με τον ίδιο τρόπο παντού (Αναφέρεται σε, Επικεφαλής, Υπεύθυνος/η, Βρίσκεται σε, Από, Προς).','',
+  'Άτομα — μία γραμμή ανά εργαζόμενο. Αν ένα τμήμα δεν υπάρχει στο φύλλο «Τμήματα», δημιουργείται αυτόματα.',
+  'Σχέσεις — τι κάνει ο ένας για τον άλλον. Διαλέξτε τη σχέση από τη λίστα και περιγράψτε την με δικά σας λόγια, π.χ. «Στέλνει τα εβδομαδιαία στοιχεία πωλήσεων για την αναφορά στο ΔΣ». Το «Προς» μπορεί να είναι και τμήμα, έργο ή εξωτερικός φορέας.',
+  'Εργασίες — η τρέχουσα δουλειά: ποιος την έχει τώρα και σε τι κατάσταση είναι. Τα έργα που αναφέρονται εδώ δημιουργούνται αυτόματα.',
+  'Τμήματα, Έργα, Εξωτερικοί φορείς — προαιρετικά· προσθέστε λεπτομέρειες όπως τομέα, επικεφαλής, προϋπολογισμούς και περιγραφές.','',
+  'Ημερομηνίες: ΕΕΕΕ-ΜΜ-ΗΗ, ΗΗ/ΜΜ/ΕΕΕΕ ή οποιαδήποτε ημερομηνία του Excel. Ποσά: μόνο αριθμοί (π.χ. 45000). Οι λίστες προτείνουν τιμές, αλλά μπορείτε να γράψετε και άλλες.',
+  'Απόρρητο: το αρχείο διαβάζεται μόνο μέσα στον browser σας — τίποτα δεν ανεβαίνει πουθενά.']
+};
+const tplName=k=>TPL[k][LANG==='el'?'el':'en'];
+const tplHeaders=k=>TPL[k].cols.map(c=>LANG==='el'?c[2]:c[1]);
+/** Builds the template; with withData=true it is pre-filled from the graph at the as-of date (a worked example). */
+function templateXlsx(withData){
+  const T=S.asOf, L=LANG==='el'?'el':'en', q=k=>`'${sheetSafe(tplName(k))}'`;
+  const lists={status:SCHEMA.taskStatuses.map(s=>_t(s)),seniority:SENIORITY[L],rel:TPL_REL_TYPES.map(phrase),priority:['Low','Medium','High','Critical'].map(_t),pstatus:[_t('Active'),_t('Completed')]};
+  const rows={people:[],relations:[],tasks:[],departments:[],projects:[],external:[]};
+  if(withData){ const snap=snapshot(T), lb=id=>id?label(id):'';
+    snap.nodes.forEach(n=>{ const p=propsAt(n,T);
+      if(n.type==='Person') rows.people.push([n.label,p.role,lb(relTarget(n.id,'WORKS_IN',T)),lb(relTarget(n.id,'REPORTS_TO',T)),p.seniority,+p.budget_eur||'',p.skills,p.location,n.from,n.to,n.id]);
+      if(n.type==='Department') rows.departments.push([n.label,p.division,relSources(n.id,'HEADS',T).map(label)[0]||'',+p.budget_eur||'',p.mission]);
+      if(n.type==='Project') rows.projects.push([n.label,relSources(n.id,'LEADS',T).map(label)[0]||'',p.status,+p.budget_eur||'',p.objective,n.from,n.to]);
+      if(n.type==='External') rows.external.push([n.label,p.kind,p.description]);
+      if(n.type==='Task'){ const st=taskState(n,T); rows.tasks.push([n.label,lb(st.owner),_t(st.status),lb(relTarget(n.id,'PART_OF',T)),p.priority,p.due,st.note,(n.history[0]||{}).date]); } });
+    snap.edges.forEach(e=>{ if(TPL_REL_TYPES.includes(e.type)) rows.relations.push([label(e.source),phrase(e.type),label(e.target),e.props.description,+e.props.amount_eur||'',e.from,e.to]); });
+  }
+  const val={people:[{col:2,list:`${q('departments')}!$A$2:$A$500`},{col:3,list:`${q('people')}!$A$2:$A$2000`},{col:4,list:`'_lists'!$B$2:$B$${lists.seniority.length+1}`}],
+    relations:[{col:0,list:`${q('people')}!$A$2:$A$2000`},{col:1,list:`'_lists'!$C$2:$C$${lists.rel.length+1}`},{col:2,list:`${q('people')}!$A$2:$A$2000`}],
+    tasks:[{col:1,list:`${q('people')}!$A$2:$A$2000`},{col:2,list:`'_lists'!$A$2:$A$${lists.status.length+1}`},{col:3,list:`${q('projects')}!$A$2:$A$500`},{col:4,list:`'_lists'!$D$2:$D$5`}],
+    departments:[{col:2,list:`${q('people')}!$A$2:$A$2000`}],projects:[{col:1,list:`${q('people')}!$A$2:$A$2000`},{col:2,list:`'_lists'!$E$2:$E$3`}],external:[]};
+  const head=k=>(r,c)=>r===0?(TPL[k].cols[c]&&TPL[k].cols[c][1].includes('*')?4:1):0;
+  const sheets=[{name:L==='el'?'Οδηγίες':'Instructions',rows:TPL_HELP[L].map(x=>[x]),widths:[130],style:r=>r===0?3:2,selected:true}]
+    .concat(TPL_ORDER.map(k=>({name:tplName(k),rows:[tplHeaders(k)].concat(rows[k].map(r=>r.map(v=>v==null?'':v))),widths:TPL[k].cols.map(c=>c[3]),freeze:true,style:head(k),validations:val[k]})));
+  const lmax=Math.max(...Object.values(lists).map(a=>a.length));
+  sheets.push({name:'_lists',hidden:true,rows:[['status','seniority','relation','priority','project status']].concat(Array.from({length:lmax},(_,i)=>[lists.status[i],lists.seniority[i],lists.rel[i],lists.priority[i],lists.pstatus[i]]))});
+  return buildXlsx(sheets);
+}
+
+/* ---------- importer: workbook → new or merged graph + validation report (pure; nothing changes until applied) ---------- */
+function importWorkbook(book,{mode='replace',company='',date=TODAY}={}){
+  const norm=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
+  const rep={read:{},skipped:{},created:{},errors:[],warnings:[],info:[]};
+  const kg=mode==='add'?JSON.parse(JSON.stringify(S.kg)):{meta:{company:company||_t('My organisation'),schemaVersion:1,created:new Date().toISOString(),lang:LANG},schema:SCHEMA,nodes:[],edges:[],events:[]};
+  const byName=new Map(), byId=new Map(); kg.nodes.forEach(n=>{ byId.set(n.id,n); if(!byName.has(norm(n.label))) byName.set(norm(n.label),n); });
+  const ids=new Set(kg.nodes.map(n=>n.id)); let ec=0;
+  const nid=pre=>{ let i=1; while(ids.has(pre+String(i).padStart(2,'0'))) i++; const id=pre+String(i).padStart(2,'0'); ids.add(id); return id; };
+  const find=(v,types)=>{ if(v==null||v==='') return null; const n=byId.get(String(v).trim())||byName.get(norm(v)); return n&&(!types||types.includes(n.type))?n:null; };
+  const mk=(type,lbl,props,from,to,id)=>{ const pre={Person:'P',Department:'D',Project:'PJ',Task:'T',External:'X'}[type];
+    const useId=id&&!ids.has(String(id))?String(id):nid(pre); ids.add(useId);
+    const n={id:useId,type,label:String(lbl).trim(),props,from:from||null,to:to||null}; if(type==='Task') n.history=[];
+    kg.nodes.push(n); byId.set(n.id,n); if(!byName.has(norm(lbl))) byName.set(norm(lbl),n); rep.created[type]=(rep.created[type]||0)+1; return n; };
+  const link=(s,type,t,desc,from,to,props)=>{ kg.edges.push({id:'imp'+Date.now().toString(36)+'_'+(ec++),source:s.id,type,target:t.id,from:from||null,to:to||null,props:Object.assign({description:desc||''},props||{})}); rep.created.relations=(rep.created.relations||0)+1; };
+  const later=(...d)=>d.filter(Boolean).sort().pop()||null;
+  const str=v=>v==null?'':(typeof v==='number'?String(v):String(v).trim());
+  const num=v=>v===''||v==null?'':(typeof v==='number'?v:parseNum(v));
+  const sheetLabel=k=>tplName(k);
+  const dateOf=(v,where)=>{ if(v===''||v==null) return null;
+    if(typeof v==='number') return n2d(Math.round(v)-25569);
+    const s=String(v).trim(); let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if(m) return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+    m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/); if(m) return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+    rep.warnings.push(_t('{w}: date “{v}” not understood — ignored',{w:where,v:s})); return null; };
+  const getSheet=k=>{ const spec=TPL[k]; const nm=Object.keys(book).find(n=>[spec.en,spec.el,k].map(norm).includes(norm(n))); if(!nm) return null;
+    const rows=book[nm]; if(!rows.length) return [];
+    const key=h=>{ const hn=norm(String(h??'').replace(/\*/g,'')); const c=spec.cols.find(c=>[c[1],c[2],c[0]].some(x=>norm(x.replace(/\*/g,''))===hn)); return c?c[0]:null; };
+    const hdr=rows[0].map(key);
+    return rows.slice(1).map((r,i)=>{ const o={_row:i+2}; let any=false; hdr.forEach((k2,ci)=>{ if(!k2) return; const v=r[ci]; if(v!==''&&v!=null&&!(typeof v==='string'&&!v.trim())){ o[k2]=typeof v==='string'?v.trim():v; any=true; } }); return any?o:null; }).filter(Boolean); };
+  const statusKey=v=>{ const s=norm(v); if(!s) return 'Backlog'; const k=SCHEMA.taskStatuses.find(x=>norm(x)===s||norm(I18N.el[x])===s); return k||null; };
+  const relKey=v=>{ const s=norm(String(v).replace(/_/g,' ')); for(const [k,d] of Object.entries(SCHEMA.edgeTypes)){ if(d.derived) continue; if([k.replace(/_/g,' '),d.phrase,I18N.el[d.phrase]].some(x=>x&&norm(x)===s)) return k; } return null; };
+  const count=(k,rows)=>{ rep.read[k]=rows?rows.length:0; rep.skipped[k]=0; };
+  const skip=(k,msg)=>{ rep.skipped[k]++; rep.errors.push(msg); };
+  const where=(k,r)=>_t('{s} row {n}',{s:sheetLabel(k),n:r._row});
+  const S_={}; TPL_ORDER.forEach(k=>{ S_[k]=getSheet(k); count(k,S_[k]); });
+  if(!S_.people&&!S_.relations&&!S_.tasks&&!S_.departments) { rep.errors.push(_t('No template sheets found. Use the OrgGraph template (sheet names such as “People”/“Άτομα”).')); return {kg:null,rep}; }
+  // 1. departments
+  const heads=[];
+  (S_.departments||[]).forEach(r=>{ if(!r.name) return skip('departments',_t('{w}: department name missing — row skipped',{w:where('departments',r)}));
+    let d=find(r.name,['Department']); if(d){ if(mode==='add') rep.info.push(_t('{x} already exists — kept, details updated',{x:d.label})); else return skip('departments',_t('{w}: “{x}” appears twice — second row skipped',{w:where('departments',r),x:r.name})); }
+    else d=mk('Department',r.name,{},null,null);
+    Object.assign(d.props,Object.fromEntries(Object.entries({division:str(r.division),budget_eur:num(r.budget),mission:str(r.mission)}).filter(([,v])=>v!==''&&v!=null)));
+    if(r.head) heads.push([d,r.head,r]); });
+  // 2. people
+  const mgrs=[];
+  (S_.people||[]).forEach(r=>{ const w=where('people',r);
+    if(!r.name) return skip('people',_t('{w}: name missing — row skipped',{w}));
+    if(find(r.name,['Person'])) return skip('people',_t('{w}: “{x}” already exists — row skipped',{w,x:r.name}));
+    const from=dateOf(r.start,w)||date, to=dateOf(r.end,w);
+    const props=Object.fromEntries(Object.entries({role:str(r.role),seniority:str(r.seniority),budget_eur:num(r.budget)||0,skills:str(r.skills),location:str(r.location)}).filter(([k,v])=>v!==''||k==='budget_eur'));
+    const p=mk('Person',r.name,props,from,to,r.id);
+    if(r.department){ let d=find(r.department,['Department']); if(!d){ d=mk('Department',r.department,{},null,null); rep.info.push(_t('Department “{x}” created from the People sheet',{x:r.department})); } link(p,'WORKS_IN',d,'',from,to); }
+    else rep.warnings.push(_t('{w}: {x} has no department',{w,x:r.name}));
+    if(r.reports_to) mgrs.push([p,r.reports_to,w]); });
+  mgrs.forEach(([p,m,w])=>{ const mg=find(m,['Person']); if(!mg||mg===p) return rep.warnings.push(_t('{w}: manager “{x}” not found in People — reporting line skipped',{w,x:m})); link(p,'REPORTS_TO',mg,'',later(p.from,mg.from),p.to); });
+  heads.forEach(([d,h,r])=>{ const p=find(h,['Person']); if(!p) return rep.warnings.push(_t('{w}: head “{x}” not found in People',{w:where('departments',r),x:h})); link(p,'HEADS',d,'',p.from,p.to); });
+  // 3. external partners
+  (S_.external||[]).forEach(r=>{ if(!r.name) return skip('external',_t('{w}: name missing — row skipped',{w:where('external',r)}));
+    if(find(r.name)) return skip('external',_t('{w}: “{x}” already exists — row skipped',{w:where('external',r),x:r.name}));
+    mk('External',r.name,Object.fromEntries(Object.entries({kind:str(r.kind),description:str(r.description)}).filter(([,v])=>v)),null,null); });
+  // 4. projects
+  const ensureProject=(name,w)=>{ let pj=find(name,['Project']); if(!pj){ pj=mk('Project',name,{status:_t('Active')},date,null); rep.info.push(_t('Project “{x}” created from {w}',{x:name,w})); } return pj; };
+  (S_.projects||[]).forEach(r=>{ const w=where('projects',r); if(!r.name) return skip('projects',_t('{w}: project name missing — row skipped',{w}));
+    if(find(r.name,['Project'])) return skip('projects',_t('{w}: “{x}” already exists — row skipped',{w,x:r.name}));
+    const from=dateOf(r.start,w)||date; const pj=mk('Project',r.name,Object.fromEntries(Object.entries({status:str(r.status)||_t('Active'),budget_eur:num(r.budget),objective:str(r.objective)}).filter(([,v])=>v!==''&&v!=null)),from,null);
+    const end=dateOf(r.end,w);
+    if(r.lead){ const l=find(r.lead,['Person']); if(l) link(l,'LEADS',pj,_t('Accountable project lead'),later(from,l.from),end); else rep.warnings.push(_t('{w}: lead “{x}” not found in People',{w,x:r.lead})); } });
+  // 5. tasks
+  (S_.tasks||[]).forEach(r=>{ const w=where('tasks',r); if(!r.title) return skip('tasks',_t('{w}: task title missing — row skipped',{w}));
+    const o=find(r.owner,['Person','External']); if(!o) return skip('tasks',_t('{w}: owner “{x}” not found — task skipped',{w,x:r.owner||'—'}));
+    let st=statusKey(r.status); if(!st){ rep.warnings.push(_t('{w}: status “{x}” unknown — set to {y}',{w,x:r.status,y:_t('Backlog')})); st='Backlog'; }
+    const from=dateOf(r.start,w)||date; const t=mk('Task',r.title,Object.fromEntries(Object.entries({priority:str(r.priority),due:dateOf(r.due,w)||''}).filter(([,v])=>v)),from,null);
+    t.history=[{date:from,owner:o.id,status:st,note:str(r.note)}];
+    if(r.project) link(t,'PART_OF',ensureProject(r.project,w),'',from,null); });
+  // 6. relations
+  (S_.relations||[]).forEach(r=>{ const w=where('relations',r);
+    const type=r.type?relKey(r.type):null; if(!type) return skip('relations',_t('{w}: relation “{x}” not recognised — row skipped',{w,x:r.type||'—'}));
+    const a=find(r.from); if(!a) return skip('relations',_t('{w}: “{x}” not found — row skipped',{w,x:r.from||'—'}));
+    let b=find(r.to); if(!b&&r.to&&['LIAISES_WITH','MANAGES_VENDOR','MANAGES_ACCOUNT'].includes(type)){ b=mk('External',r.to,{},null,null); rep.info.push(_t('External partner “{x}” created from the Relations sheet',{x:r.to})); }
+    if(!b) return skip('relations',_t('{w}: “{x}” not found — row skipped',{w,x:r.to||'—'}));
+    const amt=num(r.amount); link(a,type,b,str(r.description),dateOf(r.start,w)||later(a.from,b.from)||date,dateOf(r.end,w),amt?{amount_eur:amt}:null); });
+  kg.events.push({id:'ev_imp_'+Date.now().toString(36),date,op:'import',target:'',note:_t('Imported from Excel'),actor:'user',ts:new Date().toISOString()});
+  return {kg,rep};
+}
+
+/* ---------- wizard ---------- */
+function importWizard(){
+  const st={book:null,file:'',res:null};
+  const tyLabel={Person:_t('People'),Department:_t('Departments'),Project:_t('Projects'),Task:_t('Tasks'),External:_t('External orgs'),relations:_t('Relations')};
+  openModal(`<h2>${_t('Import your organisation from Excel')}</h2>
+    <ol class="ink2" style="padding-left:18px;margin:4px 0 10px">
+      <li style="margin-bottom:6px">${_t('Download the template:')}<div class="row" style="margin-top:4px"><button class="sm" id="w-empty">⬇ ${_t('Empty template')}</button><button class="sm" id="w-filled">⬇ ${_t('Template with the current data (example)')}</button></div></li>
+      <li style="margin-bottom:6px">${_t('Fill it in Excel — People, Relations and Tasks are enough to start — and save it as .xlsx.')}</li>
+      <li>${_t('Choose the file:')} <button class="sm primary" id="w-pick">${_t('Choose .xlsx file…')}</button> <span class="hint" id="w-fname"></span></li>
+    </ol>
+    <div class="form"><label class="chk"><input type="radio" name="w-mode" value="replace" checked> ${_t('Start a new organisation from this file (replaces the current data)')}</label>
+      <label class="chk"><input type="radio" name="w-mode" value="add"> ${_t('Add to the current graph')}</label>
+      <div class="two"><label class="hint">${_t('Organisation name')}<input id="w-company" style="width:100%" placeholder="${_t('e.g. My company S.A.')}"></label><label class="hint">${_t('Date for rows without dates')}<input type="date" id="w-date" value="${TODAY}" style="width:100%"></label></div>
+      <label class="chk" id="w-backup-l"><input type="checkbox" id="w-backup" ${isPristineDemo()?'':'checked'}> ${_t('Download a backup (JSON) of the current data first')}</label></div>
+    <div id="w-report" style="margin-top:10px"></div>
+    <p class="hint" style="margin:8px 0 0">🔒 ${_t('The file is read inside your browser — nothing is uploaded.')}</p>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button id="w-cancel">${_t('Cancel')}</button><button class="primary" id="w-go" disabled>${_t('Import')}</button></div>`,true);
+  const mode=()=>$('#mbox').querySelector('[name=w-mode]:checked').value;
+  const preview=()=>{ if(!st.book) return; st.res=importWorkbook(st.book,{mode:mode(),company:$('#w-company').value.trim(),date:$('#w-date').value||TODAY}); const r=st.res.rep;
+    const created=Object.entries(r.created).map(([k,v])=>`<b>${v}</b> ${esc(tyLabel[k]||k)}`).join(' · ');
+    const list=(arr,col,ic)=>arr.length?`<ul style="margin:4px 0;padding-left:18px;max-height:150px;overflow:auto;font-size:12.5px;color:var(${col})">${arr.slice(0,60).map(x=>`<li>${ic} ${esc(x)}</li>`).join('')}${arr.length>60?`<li>… +${arr.length-60}</li>`:''}</ul>`:'';
+    $('#w-report').innerHTML=st.res.kg?`<div class="panel" style="padding:10px 12px"><b>${_t('Preview')}</b>
+      <table class="mini" style="margin:6px 0"><thead><tr><th>${_t('Sheet')}</th><th class="num">${_t('Rows read')}</th><th class="num">${_t('Skipped')}</th></tr></thead><tbody>${TPL_ORDER.map(k=>`<tr><td>${esc(tplName(k))}</td><td class="num">${r.read[k]}</td><td class="num" style="${r.skipped[k]?'color:var(--crit)':''}">${r.skipped[k]}</td></tr>`).join('')}</tbody></table>
+      <div>${_t('Will create:')} ${created||'—'}</div>
+      ${list(r.errors,'--crit','⛔')}${list(r.warnings,'--ink2','⚠')}${list(r.info,'--muted','ℹ')}</div>`:list(r.errors,'--crit','⛔');
+    $('#w-go').disabled=!st.res.kg||!Object.keys(r.created).length; };
+  $('#w-empty').onclick=()=>download(`orggraph_${LANG==='el'?'protypo':'template'}.xlsx`,templateXlsx(false));
+  $('#w-filled').onclick=()=>download(`orggraph_${LANG==='el'?'protypo_paradeigma':'template_example'}.xlsx`,templateXlsx(true));
+  $('#w-pick').onclick=()=>{ const f=$('#file'); f.accept='.xlsx'; f.value=''; f.onchange=async()=>{ const file=f.files[0]; if(!file) return; $('#w-fname').textContent=file.name;
+    try{ st.book=await readXlsx(await file.arrayBuffer()); st.file=file.name; if(!$('#w-company').value) $('#w-company').value=file.name.replace(/\.xlsx$/i,'').replace(/[_-]+/g,' '); preview(); }
+    catch(e){ st.book=null; $('#w-report').innerHTML=`<p style="color:var(--crit)">⛔ ${esc(e.message)}</p>`; $('#w-go').disabled=true; } }; f.click(); };
+  $$('#mbox [name=w-mode]').forEach(x=>x.onchange=preview); $('#w-company').oninput=preview; $('#w-date').onchange=preview;
+  $('#w-cancel').onclick=closeModal;
+  $('#w-go').onclick=()=>{ if(!st.res||!st.res.kg) return;
+    if(mode()==='replace'&&$('#w-backup').checked) download(`orggraph_backup_${TODAY}.json`,JSON.stringify(S.kg,null,2),'application/json');
+    const kg=st.res.kg; kg.meta.demo=false; kg.meta.source=st.file;
+    S.kg=kg; S.sel=null; S.typeOn={}; S.focus=null; S.ragHL=null; S.flowPath=null; S.ocCollapsed=new Set(); S.ocZoom=null; ragState.q=''; ragState.res=null;
+    G.pos.clear(); G.fitted=false; save(); computeRange(); S.asOf=TODAY<S.range[0]?S.range[0]:TODAY>S.range[1]?S.range[1]:TODAY;
+    closeModal(); applyStatic(); computeVis(); settle(200); setView('org');
+    const c=st.res.rep.created; toast(_t('Imported: {a} people, {b} relations, {c} tasks',{a:c.Person||0,b:c.relations||0,c:c.Task||0})); };
+}
+
+/* =====================================================================
    12. MODALS
    ===================================================================== */
 function addNodeModal(type){
@@ -2658,6 +2943,7 @@ function boot(){
   $$('#menu [data-act]').forEach(b=>b.onclick=()=>{ const a=b.dataset.act; $('#menu').classList.remove('on');
     if(a==='export-json') exportAs('json');
     if(a==='export-xls') exportXLS();
+    if(a==='import-xlsx') importWizard();
     if(a==='import-json') pickFile('.json',text=>{ try{ const kg=JSON.parse(text); if(!kg.nodes||!kg.edges) throw new Error('not an OrgGraph file'); kg.events=kg.events||[]; kg.meta=kg.meta||{}; S.kg=kg; S.sel=null; G.pos.clear(); G.fitted=false; save(); computeRange(); applyStatic(); refresh(); settle(260); fit(); toast(_t('Loaded {n} entities',{n:kg.nodes.length})); }catch(e){ toast(_t('Import failed: {x}',{x:e.message})); } });
     if(a==='reset'&&confirm(_t('Discard your changes and restore the demo data?'))){ S.kg=demoSeed(); S.sel=null; G.pos.clear(); save(); computeRange(); S.asOf=TODAY>S.range[1]?S.range[1]:TODAY; applyStatic(); refresh(); settle(260); fit(); toast(_t('Demo data restored')); }
     if(a==='blank'&&confirm(_t('Start an empty graph? (Export first if you want to keep the current one.)'))){ S.kg={meta:{company:_t('My organisation'),schemaVersion:1,created:new Date().toISOString()},schema:SCHEMA,nodes:[],edges:[],events:[]}; S.sel=null; G.pos.clear(); save(); computeRange(); applyStatic(); refresh(); toast(_t('Blank graph — add people from the Tables tab or “+ Add node”')); }

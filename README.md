@@ -8,6 +8,8 @@ All data in the demo is **synthetic** (fictional company "Aster Polyfilms S.A.")
 
 Open `orggraph.html` in Chrome or Edge. Edits are saved in that browser; use **Data → Export JSON** to move or share them.
 
+To load a real organisation: **Data → Import your organisation (Excel)** → download the template (empty, or pre-filled with the current data as an example), fill the People / Relations / Tasks sheets (Departments, Projects and External partners are optional), save as `.xlsx` and choose it. A preview lists what will be created and any problem rows before anything changes. The file is read in the browser only. The `.xlsx` reader/writer is built in (no libraries) and accepts files saved by Excel.
+
 Main features: 2D/3D graph, org chart, Excel-like tables (CSV/Excel import/export), task-flow board, infographics and network analysis, "simulate absence" what-if, time travel and change comparison, Greek/English interface, guided tour, and GraphRAG-ready exports (entities/relationships CSV, JSONL text units, Neo4j Cypher, RDF Turtle) with a local retrieval demo.
 
 ## Structure
